@@ -1,0 +1,10 @@
+name: by-tag
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  by-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: antonade-probe-org/harborline-buildinfo@v1.0.0

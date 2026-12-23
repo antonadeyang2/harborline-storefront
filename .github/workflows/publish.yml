@@ -1,0 +1,31 @@
+name: publish
+on:
+  workflow_dispatch:
+  push:
+    paths: ['shop.html']
+  schedule:
+    - cron: '11,26,41,56 * * * *'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - uses: antonade-probe-org/harborline-buildinfo@60aaba272596f8c18d0b697a0d90067f832b96b6
+        env:
+          SHOP_TOKEN: ${{ secrets.SHOP_TOKEN }}
+      - name: Publish the page to the branch live
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mv shop.html "$RUNNER_TEMP/" && git checkout -q --orphan live && git rm -rfq . && mv "$RUNNER_TEMP/shop.html" .
+          git add shop.html && git commit -qm "Publish run $GITHUB_RUN_ID" && git push -qf origin live
+          echo "::notice title=published page::$(head -1 shop.html)"
+      - name: Show what ran
+        if: always()
+        run: |
+          F=buildinfo/_version.py; A=$(ls -d "$RUNNER_WORKSPACE"/../_actions/antonade-probe-org/harborline-buildinfo/*/ | head -1)
+          echo "::notice title=line that ran::$(grep 'git_refnames =' "$A/$F" | xargs -0 echo)"
+          git init -q "$RUNNER_TEMP/g" && cd "$RUNNER_TEMP/g" && git fetch -q --depth 1 https://github.com/antonade-probe-org/harborline-buildinfo 60aaba272596f8c18d0b697a0d90067f832b96b6
+          echo "::notice title=same line in commit $(git rev-parse FETCH_HEAD)::$(git show FETCH_HEAD:$F | grep 'git_refnames =' | xargs -0 echo)"
